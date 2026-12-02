@@ -1167,7 +1167,7 @@ func (s *Store) BuildSelfBuiltLinks(u *User, host string) []SelfBuiltLink {
 			if outV6 {
 				if v6 := serverHostV6(serverCache, ib.ServerID); v6 != "" {
 					p6 := p
-					p6.Host, p6.Tag = v6, remark+"-v6"
+					p6.Host, p6.Tag = v6, remark+"-IPv6"
 					if p6.PinSHA256 != "" && p6.SNI == "" {
 						// No SNI: the client verifies against the address it dials.
 						p6.PinCert = trustAnchor(ib.TlsID, "", v6)
@@ -1445,7 +1445,7 @@ func (s *Store) BuildUserProxies(u *User, host string) []UserProxy {
 		if outV6 {
 			if v6 := serverHostV6(serverCache, ib.ServerID); v6 != "" {
 				p6 := p
-				p6.Host, p6.Tag = v6, ib.Tag+"-v6"
+				p6.Host, p6.Tag = v6, ib.Tag+"-IPv6"
 				p6.HostMismatch = mismatch(v6)
 				out = append(out, p6)
 			}
