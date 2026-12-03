@@ -103,8 +103,26 @@ func clashWithProfile(proxies []*Proxy, template string, profile RoutingProfile,
 	if templateGroupsOnly {
 		groups := mapSlice(doc["proxy-groups"])
 		primary = groups[0]["name"].(string)
+		// Template groups may hardcode node names that no longer exist (renamed
+		// or removed nodes). Strict clients such as FlClash reject the whole
+		// profile when a group references a missing proxy. Drop stale members,
+		// keeping only real node names, other template group names and DIRECT.
+		valid := map[string]bool{"DIRECT": true}
+		for _, p := range kept { valid[p.Name] = true }
+		for _, g := range groups {
+			if n, _ := g["name"].(string); n != "" { valid[n] = true }
+		}
 		for _, group := range groups {
 			expandAllPlaceholder(group, sg.all, "")
+			if proxies, ok := group["proxies"].([]any); ok {
+				filtered := make([]any, 0, len(proxies))
+				for _, raw := range proxies {
+					if name, ok := raw.(string); ok && valid[name] {
+						filtered = append(filtered, raw)
+					}
+				}
+				group["proxies"] = filtered
+			}
 			if proxies, ok := group["proxies"].([]any); ok && len(proxies) == 0 {
 				group["proxies"] = []any{"DIRECT"}
 			}
