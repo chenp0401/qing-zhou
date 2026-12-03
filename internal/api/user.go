@@ -1073,9 +1073,21 @@ func (a *API) handleSub(w http.ResponseWriter, r *http.Request) {
 	disabled, _ := a.st.DisabledNodeKeys(u.ID)
 	var links []string
 	aiNodes := map[string]bool{}
+	// Optional group filter: /sub/<token>?only_group=<id> serves nodes from that
+	// group only (e.g. a dedicated Azure-only subscription). Access is still
+	// gated by the user's accessible groups above — this only narrows the output.
+	onlyGroup := int64(0)
+	if v := r.URL.Query().Get("only_group"); v != "" {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil && n > 0 {
+			onlyGroup = n
+		}
+	}
 	if serviceable {
 		for _, e := range a.collectEntries(u) {
 			if e.disabled(disabled) {
+				continue
+			}
+			if onlyGroup > 0 && e.GroupID != onlyGroup {
 				continue
 			}
 			links = append(links, e.Link)
@@ -1101,6 +1113,11 @@ func (a *API) handleSub(w http.ResponseWriter, r *http.Request) {
 		// the browser info page. Dropping it here would make the first import look
 		// correct and silently revert at the next automatic refresh.
 		subURL += "?profile=" + string(profile)
+	}
+	if onlyGroup > 0 {
+		sep := "?"
+		if strings.Contains(subURL, "?") { sep = "&" }
+		subURL += sep + "only_group=" + strconv.FormatInt(onlyGroup, 10)
 	}
 
 	// A person who pasted the link into a browser gets a readable page instead
